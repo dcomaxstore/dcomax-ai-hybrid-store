@@ -1,0 +1,49 @@
+[
+  {
+    "id": 101,
+    "name": "Industrial Safety Helmet",
+    "short": "Certified hard hat for construction and industrial use",
+    "price": 29.99,
+    "currency": "GHS ",
+    "image": "/assets/images/helmet.jpg",
+    "whatsapp": "233240000000",
+    "vendor": "local-supplier",
+    "tags": [
+      "safety",
+      "helmet",
+      "construction"
+    ],
+    "stock": 12
+  },
+  {
+    "id": 102,
+    "name": "Anti-Slip Safety Gloves",
+    "short": "Durable, anti-slip gloves for heavy-duty work",
+    "price": 9.99,
+    "currency": "GHS ",
+    "image": "/assets/images/gloves.jpg",
+    "whatsapp": "233240000001",
+    "vendor": "dropship-warehouse",
+    "tags": [
+      "safety",
+      "gloves"
+    ],
+    "stock": 0
+  },
+  {
+    "id": 103,
+    "name": "Portable Power Bank 20000mAh",
+    "short": "High-capacity power bank with dual USB outputs",
+    "price": 49.5,
+    "currency": "GHS ",
+    "image": "/assets/images/powerbank.jpg",
+    "whatsapp": "233240000002",
+    "vendor": "global-supplier",
+    "tags": [
+      "power",
+      "electronics",
+      "mobile"
+    ],
+    "stock": 25
+  }
+]

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dcomax — Hot Products</title>
+  <link rel="stylesheet" href="/style.css">
+  <meta name="description" content="Dcomax — Safety & Industrial Tools. Fast delivery, WhatsApp ordering, Paystack checkout.">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <img src="/assets/logo.png" alt="Dcomax logo" class="logo">
+      <nav>
+        <a href="#products">Products</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Daily Handpicked Hot Products</h1>
+      <p>AI-selected winners. Fast shipping. Pay in GHS or USD. Or order via WhatsApp.</p>
+      <a class="cta" href="#products">Shop Hot Deals</a>
+    </section>
+
+    <section id="products" class="products-grid">
+      <div id="loading" class="loading">Loading products…</div>
+      <div id="error" class="error" style="display:none">Failed to load products. <button id="retry">Retry</button></div>
+      <!-- Products will be injected here by JS -->
+    </section>
+
+    <section id="how" class="how-it-works">
+      <h2>How to order</h2>
+      <ol>
+        <li>Choose a product</li>
+        <li>Checkout with Paystack or select WhatsApp</li>
+        <li>Receive confirmation and tracking</li>
+      </ol>
+    </section>
+
+    <section id="contact" class="contact">
+      <h2>Contact & WhatsApp Orders</h2>
+      <p>WhatsApp us: <a id="wa-link" href="https://wa.me/233240000000">+233 24X XXX XXX</a></p>
+      <p>Email: support@dcomax.store (placeholder)</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© Dcomax 2025</div>
+  </footer>
+
+<script>
+// Robust product loader with multiple fallbacks and clearer debugging
+async function loadProducts(){
+  const grid = document.querySelector('.products-grid');
+  const loadingEl = document.getElementById('loading');
+  const errorEl = document.getElementById('error');
+  loadingEl.style.display = 'block';
+  errorEl.style.display = 'none';
+
+  // Candidate URLs to try (some environments serve static files differently)
+  const candidateUrls = ['/products.json', 'products.json', '/.netlify/functions/get_products'];
+  let products = null;
+  let lastError = null;
+
+  for (const url of candidateUrls){
+    try{
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok){
+        lastError = new Error('HTTP ' + res.status + ' while fetching ' + url);
+        console.warn(lastError);
+        continue; // try next URL
+      }
+      // attempt to parse JSON
+      const json = await res.json();
+      if (Array.isArray(json) && json.length > 0){
+        products = json;
+        console.info('Loaded products from', url);
+        break;
+      } else if (Array.isArray(json) && json.length === 0){
+        lastError = new Error('Empty products array from ' + url);
+        console.warn(lastError);
+        // still accept empty list — we will show friendly message
+        products = json; break;
+      } else {
+        lastError = new Error('Invalid JSON shape from ' + url);
+        console.warn(lastError);
+        continue;
+      }
+    }catch(err){
+      lastError = err;
+      console.warn('Fetch failed for', url, err);
+    }
+  }
+
+  loadingEl.style.display = 'none';
+
+  if (!products){
+    errorEl.style.display = 'block';
+    grid.querySelectorAll('.card').forEach(n => n.remove());
+    console.error('Failed to load products', lastError);
+    return;
+  }
+
+  // If products array is empty, show friendly message
+  if (Array.isArray(products) && products.length === 0){
+    grid.innerHTML = '<div class="no-products">No products available yet. Check back soon.</div>';
+    return;
+  }
+
+  // Render products
+  grid.innerHTML = products.map(p => {
+    // Safe defaults
+    const image = p.image || '/assets/logo.png';
+    const name = p.name || 'Unnamed product';
+    const currency = (p.currency || 'GHS ');
+    const price = (typeof p.price === 'number') ? p.price.toFixed(2) : (p.price || '0.00');
+    const desc = p.short || '';
+    const wa = p.whatsapp || '233240000000';
+    const id = ('id' in p) ? p.id : 0;
+    const stock = ('stock' in p) ? p.stock : null;
+
+    const stockBadge = (stock === 0) ? '<div class="stock out">Out of Stock</div>' : (stock && stock>0 ? '<div class="stock in">In Stock</div>' : '');
+
+    return `
+      <article class="card">
+        ${stockBadge}
+        <img src="${image}" alt="${escapeHtml(name)}" />
+        <h3>${escapeHtml(name)}</h3>
+        <p class="price">${escapeHtml(currency)}${escapeHtml(price)}</p>
+        <p class="desc">${escapeHtml(desc)}</p>
+        <div class="actions">
+          <button onclick="buyNow(${id})">Buy (Paystack)</button>
+          <a class="wa" href="https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent('Hi, I want to buy '+name)}" target="_blank">Order via WhatsApp</a>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str){
+  if (typeof str !== 'string') return str;
+  return str.replace(/[&<>\"']/g, function(c){
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;" }[c];
+  });
+}
+
+// Buy flow
+function buyNow(id){
+  if (!id && id !== 0) { alert('Invalid product selected'); return; }
+  fetch('/.netlify/functions/paystack_charge',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ productId: id })
+  }).then(async r=>{
+    const json = await r.json().catch(()=>({ error: 'invalid-json' }));
+    if (r.ok && json.checkoutUrl){
+      window.open(json.checkoutUrl, '_blank');
+    } else {
+      console.error('Checkout init failed', r.status, json);
+      alert('Failed to initiate checkout. See console for details.');
+    }
+  }).catch(err=>{ console.error('Checkout error', err); alert('Checkout error: see console.'); });
+}
+
+// Retry button on error
+document.addEventListener('click', function(e){
+  if (e.target && e.target.id === 'retry'){ loadProducts(); }
+});
+
+// kick off
+loadProducts();
+</script>
+
+</body>
+</html>
